@@ -1,0 +1,28 @@
+# 프레임워크
+fastapi==0.115.0
+uvicorn[standard]==0.30.0
+pydantic==2.12.5
+pydantic-settings==2.3.0
+flask==3.0.3
+requests==2.32.3
+
+# 외부 통신 및 환경변수
+httpx==0.27.0
+python-dotenv==1.0.1
+elasticsearch==8.13.0
+
+# LangChain 및 텍스트 처리
+langchain==0.3.0
+langchain-core==0.3.0
+langchain-text-splitters==0.3.0
+langsmith>=0.1.17,<0.2.0
+tiktoken==0.7.0
+
+# PDF 및 데이터 처리
+pymupdf==1.27.1
+numpy>=1.26.0,<2.0.0
+
+# 임베딩 및 ML
+transformers>=4.40.0
+FlagEmbedding>=1.2.11
+torch>=2.0.0

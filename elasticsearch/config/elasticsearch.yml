@@ -1,0 +1,21 @@
+# elasticsearch/config/elasticsearch.yml
+
+cluster.name: rag-cluster
+node.name: rag-node
+
+# 네트워크
+network.host: 0.0.0.0
+http.port: 9200
+
+# 단일 노드
+discovery.type: single-node
+
+# 보안 (로컬 테스트용 비활성화)
+xpack.security.enabled: false
+xpack.security.http.ssl.enabled: false
+
+# 한국어 nori 분석기 관련
+indices.query.bool.max_clause_count: 4096
+
+# 로깅 레벨
+logger.level: WARN

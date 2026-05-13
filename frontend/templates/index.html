@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="auto">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinRAG Testbed</title>
+<link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+:root {
+  --bg-base:       #F5F5F7;
+  --bg-surface:    #FFFFFF;
+  --bg-header:     rgba(255,255,255,0.88);
+  --bg-input:      #FFFFFF;
+  --bg-input-area: rgba(245,245,247,0.96);
+  --bg-panel:      #FFFFFF;
+  --bg-field:      #F5F5F7;
+  --bubble-ai:     #FFFFFF;
+  --bubble-me:     #1C6EF2;
+  --text-primary:  #1A1A1E;
+  --text-secondary:#6B6B7A;
+  --text-me:       #FFFFFF;
+  --text-ai:       #1A1A1E;
+  --border:        rgba(0,0,0,0.08);
+  --divider:       rgba(0,0,0,0.06);
+  --accent:        #1C6EF2;
+  --accent-dim:    rgba(28,110,242,0.12);
+  --accent-text:   #1C6EF2;
+  --green:         #34C759;
+  --amber:         #FF9500;
+  --red:           #FF3B30;
+  --online:        #34C759;
+  --badge-bg:      rgba(28,110,242,0.10);
+  --badge-text:    #1C6EF2;
+  --src-bg:        rgba(28,110,242,0.05);
+  --src-border:    rgba(28,110,242,0.15);
+  --shadow-app:    0 24px 64px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.06);
+  --shadow-bub:    0 1px 4px rgba(0,0,0,0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-theme="auto"] {
+    --bg-base:#0F0F12; --bg-surface:#1C1C22; --bg-header:rgba(15,15,18,0.90);
+    --bg-input:#2A2A33; --bg-input-area:rgba(15,15,18,0.96);
+    --bg-panel:#1C1C22; --bg-field:#252530;
+    --bubble-ai:#252530; --text-primary:#F0F0F5; --text-secondary:#8A8A9A; --text-ai:#F0F0F5;
+    --border:rgba(255,255,255,0.07); --divider:rgba(255,255,255,0.05);
+    --badge-bg:rgba(28,110,242,0.18); --badge-text:#5B9BF8;
+    --src-bg:rgba(28,110,242,0.08); --src-border:rgba(28,110,242,0.20);
+    --shadow-app:0 24px 64px rgba(0,0,0,0.5),0 2px 8px rgba(0,0,0,0.3);
+    --shadow-bub:0 1px 6px rgba(0,0,0,0.35);
+  }
+}
+html[data-theme="dark"] {
+  --bg-base:#0F0F12; --bg-surface:#1C1C22; --bg-header:rgba(15,15,18,0.90);
+  --bg-input:#2A2A33; --bg-input-area:rgba(15,15,18,0.96);
+  --bg-panel:#1C1C22; --bg-field:#252530;
+  --bubble-ai:#252530; --text-primary:#F0F0F5; --text-secondary:#8A8A9A; --text-ai:#F0F0F5;
+  --border:rgba(255,255,255,0.07); --divider:rgba(255,255,255,0.05);
+  --badge-bg:rgba(28,110,242,0.18); --badge-text:#5B9BF8;
+  --src-bg:rgba(28,110,242,0.08); --src-border:rgba(28,110,242,0.20);
+  --shadow-app:0 24px 64px rgba(0,0,0,0.5),0 2px 8px rgba(0,0,0,0.3);
+  --shadow-bub:0 1px 6px rgba(0,0,0,0.35);
+}
+html[data-theme="light"] {
+  --bg-base:#F5F5F7; --bg-surface:#FFFFFF; --bg-header:rgba(255,255,255,0.88);
+  --bg-input:#FFFFFF; --bg-input-area:rgba(245,245,247,0.96);
+  --bg-panel:#FFFFFF; --bg-field:#F5F5F7;
+  --bubble-ai:#FFFFFF; --text-primary:#1A1A1E; --text-secondary:#6B6B7A; --text-ai:#1A1A1E;
+  --border:rgba(0,0,0,0.08); --divider:rgba(0,0,0,0.06);
+  --badge-bg:rgba(28,110,242,0.10); --badge-text:#1C6EF2;
+  --src-bg:rgba(28,110,242,0.05); --src-border:rgba(28,110,242,0.15);
+  --shadow-app:0 24px 64px rgba(0,0,0,0.12),0 2px 8px rgba(0,0,0,0.06);
+  --shadow-bub:0 1px 4px rgba(0,0,0,0.08);
+}
+
+html, body {
+  height:100%; width:100%;
+  background:var(--bg-base);
+  font-family:'Pretendard',-apple-system,sans-serif;
+  color:var(--text-primary);
+  display:flex; align-items:center; justify-content:center;
+  overflow:hidden; transition:background .25s;
+}
+
+#app {
+  --app-w: 400px;
+  width:var(--app-w);
+  height:min(92vh, calc(var(--app-w) * 21 / 9));
+  background:var(--bg-surface);
+  border-radius:28px;
+  box-shadow:var(--shadow-app);
+  display:flex; flex-direction:column;
+  overflow:hidden; position:relative;
+  transition:background .25s;
+}
+@media (max-width:460px) {
+  #app { --app-w:100vw; height:100dvh; border-radius:0; box-shadow:none; }
+}
+
+/* ── 헤더 ── */
+#header {
+  padding:16px 18px 12px;
+  display:flex; align-items:center; gap:10px;
+  background:var(--bg-header);
+  backdrop-filter:blur(20px) saturate(180%);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0; position:relative; z-index:2;
+  transition:background .25s;
+}
+#bot-avatar {
+  width:36px; height:36px; border-radius:50%;
+  background:var(--accent);
+  display:flex; align-items:center; justify-content:center;
+  font-size:16px; flex-shrink:0; overflow:hidden; position:relative;
+}
+#bot-avatar img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+#bot-avatar::after {
+  content:''; position:absolute; bottom:1px; right:1px;
+  width:9px; height:9px; border-radius:50%;
+  background:var(--online); border:2px solid var(--bg-surface);
+}
+#header-info { flex:1; min-width:0; }
+#header-name { font-size:14px; font-weight:600; letter-spacing:-0.02em; line-height:1.2; }
+#header-sub {
+  font-size:10px; color:var(--text-secondary); margin-top:2px;
+  font-family:'DM Mono',monospace; letter-spacing:0.01em;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#header-right { display:flex; align-items:center; gap:7px; flex-shrink:0; }
+.hbadge {
+  font-size:10px; padding:3px 8px; border-radius:99px; font-weight:500;
+  letter-spacing:-0.01em; white-space:nowrap;
+}
+.hbadge-on  { background:var(--badge-bg); color:var(--badge-text); }
+.hbadge-off { background:var(--bg-field); color:var(--text-secondary); }
+#settings-btn {
+  background:none; border:none; cursor:pointer; color:var(--text-secondary);
+  display:flex; align-items:center; gap:4px; padding:4px 2px;
+  font-size:12px; font-family:'Pretendard',-apple-system,sans-serif;
+  transition:color .15s; line-height:1;
+}
+#settings-btn:hover { color:var(--text-primary); }
+#settings-btn svg { width:14px; height:14px; flex-shrink:0; }
+
+/* ── 메시지 ── */
+#messages {
+  flex:1; overflow-y:auto; overflow-x:hidden;
+  padding:8px 14px 10px;
+  display:flex; flex-direction:column; gap:1px;
+}
+#messages::-webkit-scrollbar { width:3px; }
+#messages::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+.date-div {
+  display:flex; align-items:center; gap:10px;
+  margin:16px 0 12px; user-select:none; flex-shrink:0;
+}
+.date-div::before,.date-div::after { content:''; flex:1; height:1px; background:var(--divider); }
+.date-div span {
+  font-size:10px; color:var(--text-secondary);
+  font-family:'DM Mono',monospace; letter-spacing:0.05em; white-space:nowrap;
+}
+
+.msg-row {
+  display:flex; align-items:flex-end; gap:7px;
+  max-width:88%; animation:slideUp .16s ease;
+}
+@keyframes slideUp {
+  from { opacity:0; transform:translateY(7px); }
+  to   { opacity:1; transform:translateY(0); }
+}
+.msg-row.ai  { align-self:flex-start; }
+.msg-row.me  { align-self:flex-end; flex-direction:row-reverse; max-width:80%; }
+.msg-row.hide-av .msg-av { visibility:hidden; }
+.msg-row.me .msg-av { display:none; }
+
+.msg-av {
+  width:28px; height:28px; border-radius:50%;
+  background:var(--accent); display:flex; align-items:center; justify-content:center;
+  font-size:13px; flex-shrink:0; overflow:hidden;
+}
+.msg-av img { width:100%; height:100%; object-fit:cover; border-radius:50%; }
+.msg-col { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.bubble {
+  padding:9px 13px; border-radius:18px;
+  font-size:13.5px; font-weight:400; line-height:1.65;
+  word-break:break-word; white-space:pre-wrap;
+  box-shadow:var(--shadow-bub);
+}
+.msg-row.ai .bubble {
+  background:var(--bubble-ai); border:1px solid var(--border);
+  border-bottom-left-radius:4px; color:var(--text-ai);
+}
+.msg-row.me .bubble {
+  background:var(--bubble-me); color:var(--text-me);
+  border-bottom-right-radius:4px;
+}
+.msg-time {
+  font-size:9px; color:var(--text-secondary);
+  font-family:'DM Mono',monospace; padding:0 2px;
+}
+.msg-row.me .msg-time { text-align:right; }
+
+/* ── Judge 카드 ── */
+.judge-card {
+  margin-top:6px; padding:11px 13px;
+  background:var(--src-bg); border:1px solid var(--src-border);
+  border-radius:14px;
+}
+.judge-top { display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; }
+.judge-lbl {
+  font-size:9px; font-family:'DM Mono',monospace;
+  letter-spacing:0.08em; text-transform:uppercase; color:var(--text-secondary);
+}
+.judge-total { font-family:'DM Mono',monospace; font-size:13px; font-weight:600; }
+.jm { display:flex; align-items:center; gap:7px; margin-bottom:5px; }
+.jm:last-of-type { margin-bottom:0; }
+.jm-name { font-size:10px; color:var(--text-secondary); min-width:72px; }
+.jm-track { flex:1; height:3px; background:var(--border); border-radius:2px; overflow:hidden; }
+.jm-fill  { height:100%; border-radius:2px; transition:width .5s cubic-bezier(.4,0,.2,1); }
+.jm-pct   { font-family:'DM Mono',monospace; font-size:10px; min-width:26px; text-align:right; color:var(--text-secondary); }
+.judge-note {
+  margin-top:7px; padding-top:7px; border-top:1px solid var(--border);
+  font-size:11px; color:var(--text-secondary); line-height:1.5; font-style:italic;
+}
+
+/* ── 출처 카드 ── */
+.src-card { margin-top:5px; border:1px solid var(--src-border); border-radius:14px; overflow:hidden; }
+.src-head {
+  padding:7px 13px; background:var(--src-bg);
+  font-size:9px; font-family:'DM Mono',monospace;
+  letter-spacing:0.08em; text-transform:uppercase; color:var(--text-secondary);
+}
+.src-item {
+  padding:8px 13px; cursor:pointer; border-top:1px solid var(--border);
+  background:var(--bg-surface); transition:background .12s;
+}
+.src-item:hover { background:var(--src-bg); }
+.src-meta { display:flex; align-items:center; gap:6px; }
+.src-file {
+  font-family:'DM Mono',monospace; font-size:10px; color:var(--text-primary);
+  flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.src-tag {
+  font-size:9px; padding:1px 6px; border-radius:4px;
+  background:var(--badge-bg); color:var(--badge-text); white-space:nowrap; flex-shrink:0;
+}
+.src-score { font-family:'DM Mono',monospace; font-size:9px; color:var(--green); flex-shrink:0; }
+.src-preview { margin-top:6px; font-size:11px; color:var(--text-secondary); line-height:1.6; display:none; }
+.src-item.open .src-preview { display:block; }
+
+/* ── 타이핑 ── */
+#typing { padding:0 14px 6px; display:none; align-items:flex-end; gap:7px; }
+.typing-bub {
+  background:var(--bubble-ai); border:1px solid var(--border);
+  padding:10px 14px; border-radius:18px; border-bottom-left-radius:4px;
+  display:flex; gap:4px; align-items:center; box-shadow:var(--shadow-bub);
+}
+.td { width:5px; height:5px; border-radius:50%; background:var(--text-secondary); animation:tdB .85s infinite ease; }
+.td:nth-child(2){animation-delay:.14s} .td:nth-child(3){animation-delay:.28s}
+@keyframes tdB {
+  0%,60%,100%{transform:translateY(0);opacity:.4}
+  30%{transform:translateY(-5px);opacity:1}
+}
+
+/* ── 입력창 ── */
+#input-wrap {
+  padding:8px 12px 14px; flex-shrink:0;
+  background:var(--bg-input-area); border-top:1px solid var(--border);
+  backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+  display:flex; align-items:flex-end; gap:8px; transition:background .25s;
+}
+#user-input {
+  flex:1; background:var(--bg-input); border:1px solid var(--border);
+  color:var(--text-primary); padding:10px 14px; border-radius:22px;
+  font-size:13.5px; font-family:'Pretendard',-apple-system,sans-serif;
+  resize:none; max-height:110px; outline:none; line-height:1.5;
+  transition:border-color .2s, background .25s;
+}
+#user-input::placeholder { color:var(--text-secondary); }
+#user-input:focus { border-color:rgba(28,110,242,0.35); }
+#send-btn {
+  width:38px; height:38px; border-radius:50%; flex-shrink:0;
+  background:var(--accent); border:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:opacity .15s, transform .12s;
+}
+#send-btn:hover { opacity:.8; }
+#send-btn:active { transform:scale(.91); }
+#send-btn:disabled { opacity:.3; cursor:not-allowed; }
+#send-btn svg { width:15px; height:15px; color:#fff; }
+
+/* ══ 설정 패널 ══ */
+#settings-panel {
+  position:absolute; inset:0; z-index:20;
+  background:var(--bg-panel);
+  transform:translateX(100%);
+  transition:transform .3s cubic-bezier(.4,0,.2,1), background .25s;
+  display:flex; flex-direction:column;
+  border-radius:inherit; overflow:hidden;
+}
+#settings-panel.open { transform:translateX(0); }
+
+#panel-hd {
+  padding:18px 18px 13px;
+  display:flex; align-items:center; gap:10px;
+  border-bottom:1px solid var(--border); flex-shrink:0;
+  background:var(--bg-header);
+  backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+}
+#panel-back {
+  background:none; border:none; cursor:pointer; padding:0;
+  color:var(--text-secondary); display:flex; align-items:center; gap:4px;
+  font-size:12px; font-family:'Pretendard',-apple-system,sans-serif; transition:color .15s;
+}
+#panel-back:hover { color:var(--text-primary); }
+#panel-back svg { width:15px; height:15px; }
+#panel-ttl { flex:1; font-size:14px; font-weight:600; letter-spacing:-0.02em; }
+
+#panel-body { flex:1; overflow-y:auto; padding:18px; }
+#panel-body::-webkit-scrollbar { width:3px; }
+#panel-body::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+.cfg-sec { margin-bottom:22px; transition:opacity .2s; }
+.cfg-sec-ttl {
+  font-size:9px; font-family:'DM Mono',monospace; font-weight:500;
+  letter-spacing:0.1em; text-transform:uppercase; color:var(--text-secondary);
+  margin-bottom:10px; padding-bottom:7px; border-bottom:1px solid var(--divider);
+}
+.cfg-f { margin-bottom:9px; }
+.cfg-lbl { display:block; font-size:11px; color:var(--text-secondary); margin-bottom:4px; }
+.cfg-in {
+  width:100%; background:var(--bg-field); border:1px solid var(--border);
+  color:var(--text-primary); padding:8px 11px; border-radius:9px; outline:none;
+  font-size:12px; font-family:'DM Mono',monospace;
+  transition:border-color .2s, background .25s; -webkit-appearance:none;
+}
+.cfg-in:focus { border-color:rgba(28,110,242,0.35); }
+select.cfg-in {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236B6B7A' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 11px center; padding-right:28px; cursor:pointer;
+}
+.cfg-in[type=password] { letter-spacing:.06em; }
+
+.tog-row { display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; }
+.tog-lbl { font-size:12px; color:var(--text-secondary); }
+.tog { position:relative; width:38px; height:22px; cursor:pointer; flex-shrink:0; }
+.tog input { opacity:0; width:0; height:0; }
+.tog-track { position:absolute; inset:0; background:var(--border); border-radius:22px; transition:.22s; border:1px solid var(--border); }
+.tog-thumb { position:absolute; top:3px; left:3px; width:14px; height:14px; background:var(--text-secondary); border-radius:50%; transition:.22s; }
+.tog input:checked ~ .tog-track { background:var(--accent); border-color:var(--accent); }
+.tog input:checked ~ .tog-thumb { transform:translateX(16px); background:#fff; }
+
+/* 비활성 섹션 */
+.cfg-sec.disabled {
+  opacity:0.38;
+  pointer-events:none;
+}
+
+/* 테마 버튼 */
+.theme-btns { display:flex; gap:6px; }
+.theme-btn {
+  flex:1; padding:7px 0; border-radius:8px; border:1px solid var(--border);
+  background:var(--bg-field); color:var(--text-secondary);
+  font-size:11px; font-family:'Pretendard',-apple-system,sans-serif;
+  cursor:pointer; text-align:center; transition:all .15s;
+}
+.theme-btn:hover { border-color:var(--accent); color:var(--accent-text); }
+.theme-btn.active { background:var(--badge-bg); border-color:var(--accent); color:var(--accent-text); font-weight:500; }
+
+#panel-ft {
+  padding:10px 18px 16px; border-top:1px solid var(--border);
+  flex-shrink:0; display:flex; flex-direction:column; gap:7px;
+}
+#btn-apply {
+  width:100%; padding:11px; border-radius:11px;
+  background:var(--accent); color:#fff;
+  border:none; cursor:pointer; font-size:13px; font-weight:600;
+  font-family:'Pretendard',-apple-system,sans-serif; transition:opacity .15s;
+}
+#btn-apply:hover { opacity:.82; }
+#btn-reload {
+  width:100%; padding:9px; border-radius:11px;
+  background:none; color:var(--text-secondary); border:1px solid var(--border);
+  cursor:pointer; font-size:12px; font-family:'Pretendard',-apple-system,sans-serif;
+  transition:color .15s, border-color .15s;
+}
+#btn-reload:hover { color:var(--text-primary); border-color:var(--text-secondary); }
+#apply-ok {
+  text-align:center; font-size:10px; color:var(--green);
+  font-family:'DM Mono',monospace; letter-spacing:0.04em; display:none;
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 헤더 -->
+  <div id="header">
+    <div id="bot-avatar">🤖</div>
+    <div id="header-info">
+      <div id="header-name">FISA Assistant</div>
+      <div id="header-sub">로딩 중…</div>
+    </div>
+    <div id="header-right">
+      <span class="hbadge hbadge-on"  id="badge-rag">RAG</span>
+      <span class="hbadge hbadge-on"  id="badge-judge">Judge</span>
+      <button id="settings-btn">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <circle cx="10" cy="10" r="2.2"/>
+          <path d="M10 2.5v1.8M10 15.7v1.8M2.5 10h1.8M15.7 10h1.8M4.6 4.6l1.3 1.3M14.1 14.1l1.3 1.3M4.6 15.4l1.3-1.3M14.1 5.9l1.3-1.3"/>
+        </svg>
+        설정
+      </button>
+    </div>
+  </div>
+
+  <!-- 메시지 -->
+  <div id="messages">
+    <div class="date-div"><span id="today-lbl"></span></div>
+    <div class="msg-row ai">
+      <div class="msg-av">🤖</div>
+      <div class="msg-col">
+        <div class="bubble">안녕하세요! 금융 약관 관련 질문에 답변드립니다. 궁금한 내용을 질문해 주세요.</div>
+        <div class="msg-time" id="init-t"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 타이핑 -->
+  <div id="typing">
+    <div class="msg-av">🤖</div>
+    <div class="typing-bub">
+      <div class="td"></div><div class="td"></div><div class="td"></div>
+    </div>
+  </div>
+
+  <!-- 입력창 -->
+  <div id="input-wrap">
+    <textarea id="user-input" rows="1" placeholder="메시지 입력…"></textarea>
+    <button id="send-btn">
+      <svg viewBox="0 0 20 20" fill="currentColor">
+        <path d="M3 10.5L17 3.5l-4.5 14-2.5-6-7-1z"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- 설정 패널 -->
+  <div id="settings-panel">
+    <div id="panel-hd">
+      <button id="panel-back">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M13 4l-6 6 6 6"/>
+        </svg>
+        뒤로
+      </button>
+      <div id="panel-ttl">파이프라인 설정</div>
+    </div>
+
+    <div id="panel-body">
+
+      <!-- 테마 -->
+      <div class="cfg-sec">
+        <div class="cfg-sec-ttl">화면 테마</div>
+        <div class="theme-btns">
+          <button class="theme-btn" data-theme="light">☀ 라이트</button>
+          <button class="theme-btn active" data-theme="auto">자동</button>
+          <button class="theme-btn" data-theme="dark">🌙 다크</button>
+        </div>
+      </div>
+
+      <!-- 전역 -->
+      <div class="cfg-sec">
+        <div class="cfg-sec-ttl">전역</div>
+        <div class="cfg-f">
+          <label class="cfg-lbl">파이프라인 타입</label>
+          <select class="cfg-in" id="cfg-pipeline-type">
+            <option value="hybrid_rag">hybrid_rag</option>
+            <option value="dense_rag">dense_rag</option>
+            <option value="plain">plain</option>
+            <option value="hybrid_rerank">hybrid_rerank</option>
+          </select>
+        </div>
+        <div class="cfg-f">
+          <label class="cfg-lbl">Elasticsearch Host</label>
+          <input class="cfg-in" id="cfg-es-host" type="text" placeholder="http://localhost:9200">
+        </div>
+      </div>
+
+      <!-- Judge -->
+      <div class="cfg-sec" id="sec-judge">
+        <div class="cfg-sec-ttl">Judge</div>
+        <div class="tog-row">
+          <span class="tog-lbl">Judge 사용</span>
+          <label class="tog"><input type="checkbox" id="cfg-use-judge" checked><div class="tog-track"></div><div class="tog-thumb"></div></label>
+        </div>
+        <div class="cfg-f"><label class="cfg-lbl">Judge URL</label><input class="cfg-in" id="cfg-judge-url" type="text" placeholder="http://localhost:11434"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Judge Model</label><input class="cfg-in" id="cfg-judge-model" type="text" placeholder="llama3.2:3b"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Judge API Key</label><input class="cfg-in" id="cfg-judge-api-key" type="password" placeholder="로컬 Ollama는 불필요"></div>
+      </div>
+
+      <!-- Hybrid Retriever -->
+      <div class="cfg-sec" id="sec-hybrid-ret">
+        <div class="cfg-sec-ttl">Hybrid RAG — Retriever</div>
+        <div class="cfg-f"><label class="cfg-lbl">Embed URL</label><input class="cfg-in" id="cfg-hybrid-embed-url" type="text" placeholder="http://localhost:11434"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Embed Model</label><input class="cfg-in" id="cfg-hybrid-embed-model" type="text" placeholder="nomic-embed-text"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Embed Dims</label><input class="cfg-in" id="cfg-hybrid-embed-dims" type="number" placeholder="768"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Embed API Key</label><input class="cfg-in" id="cfg-hybrid-embed-api-key" type="password" placeholder="로컬 Ollama는 불필요"></div>
+        <div class="cfg-f"><label class="cfg-lbl">ES Index</label><input class="cfg-in" id="cfg-hybrid-es-index" type="text" placeholder="financial_terms"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Top-K</label><input class="cfg-in" id="cfg-hybrid-top-k" type="number" placeholder="5"></div>
+        <div class="cfg-f"><label class="cfg-lbl">BM25 Weight</label><input class="cfg-in" id="cfg-hybrid-bm25-weight" type="number" step="0.1" min="0" max="1" placeholder="0.4"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Vector Weight</label><input class="cfg-in" id="cfg-hybrid-vector-weight" type="number" step="0.1" min="0" max="1" placeholder="0.6"></div>
+      </div>
+
+      <!-- Hybrid Generator -->
+      <div class="cfg-sec" id="sec-hybrid-gen">
+        <div class="cfg-sec-ttl">Hybrid RAG — Generator</div>
+        <div class="cfg-f"><label class="cfg-lbl">Generator URL</label><input class="cfg-in" id="cfg-hybrid-gen-url" type="text" placeholder="http://localhost:11434"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Generator Model</label><input class="cfg-in" id="cfg-hybrid-gen-model" type="text" placeholder="qwen2.5:7b"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Generator API Key</label><input class="cfg-in" id="cfg-hybrid-gen-api-key" type="password" placeholder="로컬 Ollama는 불필요"></div>
+      </div>
+
+      <!-- Dense Retriever -->
+      <div class="cfg-sec" id="sec-dense-ret">
+        <div class="cfg-sec-ttl">Dense RAG — Retriever</div>
+        <div class="cfg-f"><label class="cfg-lbl">Embed URL</label><input class="cfg-in" id="cfg-dense-embed-url" type="text" placeholder="local 또는 API URL"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Embed Model</label><input class="cfg-in" id="cfg-dense-embed-model" type="text" placeholder="BAAI/bge-m3"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Embed Dims</label><input class="cfg-in" id="cfg-dense-embed-dims" type="number" placeholder="1024"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Embed API Key</label><input class="cfg-in" id="cfg-dense-embed-api-key" type="password" placeholder="로컬 사용 시 불필요"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Embed Device</label>
+          <select class="cfg-in" id="cfg-dense-embed-device">
+            <option value="cpu">cpu</option><option value="cuda">cuda</option><option value="mps">mps</option>
+          </select>
+        </div>
+        <div class="cfg-f"><label class="cfg-lbl">ES Index</label><input class="cfg-in" id="cfg-dense-es-index" type="text" placeholder="woori_rag_dense_demo"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Top-K</label><input class="cfg-in" id="cfg-dense-top-k" type="number" placeholder="5"></div>
+      </div>
+
+      <!-- Dense Generator -->
+      <div class="cfg-sec" id="sec-dense-gen">
+        <div class="cfg-sec-ttl">Dense RAG — Generator</div>
+        <div class="cfg-f"><label class="cfg-lbl">Generator URL</label><input class="cfg-in" id="cfg-dense-gen-url" type="text" placeholder="https://api.openai.com/v1"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Generator Model</label><input class="cfg-in" id="cfg-dense-gen-model" type="text" placeholder="gpt-4.1-mini"></div>
+        <div class="cfg-f"><label class="cfg-lbl">Generator API Key</label><input class="cfg-in" id="cfg-dense-gen-api-key" type="password" placeholder="sk-..."></div>
+      </div>
+
+    </div>
+
+    <div id="panel-ft">
+      <button id="btn-apply">적용</button>
+      <button id="btn-reload">현재값 불러오기</button>
+      <div id="apply-ok">✓ 설정이 적용되었습니다</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const CFG = { apiUrl:'/api/chat', configUrl:'/api/config', botEmoji:'🤖', botImg:'../static/icons/bot_avatar.png' };
+
+const $id  = id => document.getElementById(id);
+const fmt  = t  => new Date(t).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+const dStr = d  => d.toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'});
+
+$id('today-lbl').textContent = dStr(new Date());
+$id('init-t').textContent    = fmt(Date.now());
+
+/* ── 테마 ── */
+let curTheme = localStorage.getItem('finrag-theme') || 'auto';
+function applyTheme(t) {
+  curTheme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('finrag-theme', t);
+  document.querySelectorAll('.theme-btn').forEach(b =>
+    b.classList.toggle('active', b.dataset.theme === t)
+  );
+}
+applyTheme(curTheme);
+document.querySelectorAll('.theme-btn').forEach(b =>
+  b.addEventListener('click', () => applyTheme(b.dataset.theme))
+);
+
+/* ── 아바타 ── */
+function setAvatars() {
+  document.querySelectorAll('#bot-avatar, .msg-av').forEach(el => {
+    if (CFG.botImg) el.innerHTML = `<img src="${CFG.botImg}" alt="">`;
+    else el.textContent = CFG.botEmoji;
+  });
+}
+setAvatars();
+
+/* ── 패널 토글 ── */
+const panel = $id('settings-panel');
+$id('settings-btn').addEventListener('click', () => { panel.classList.add('open'); loadCfg(); });
+$id('panel-back').addEventListener('click',   () => panel.classList.remove('open'));
+$id('btn-reload').addEventListener('click',   loadCfg);
+
+/* ══════════════════════════════════════════
+   applyPipelineUI
+   파이프라인 타입에 따라 설정 패널 섹션
+   활성/비활성 + 배지 + 헤더 서브텍스트 처리
+══════════════════════════════════════════ */
+function applyPipelineUI(pipelineType, cfg) {
+  const isPlain  = pipelineType === 'plain';
+  const isHybrid = pipelineType === 'hybrid_rag'; 
+  const isDense  = pipelineType === 'dense_rag';
+  const isRerank  = pipelineType === 'hybrid_rerank';
+
+  // Judge 섹션 — plain이면 비활성
+  const secJudge = $id('sec-judge');
+  if (isPlain) {
+    secJudge.classList.add('disabled');
+    $id('cfg-use-judge').checked = false;
+  } else {
+    secJudge.classList.remove('disabled');
+  }
+
+  // Hybrid 섹션 — hybrid_rag일 때만 활성
+  $id('sec-hybrid-ret').classList.toggle('disabled', !isHybrid);
+  $id('sec-hybrid-gen').classList.toggle('disabled', !isHybrid);
+
+  // Dense 섹션 — dense_rag일 때만 활성
+  $id('sec-dense-ret').classList.toggle('disabled', !isDense && !isRerank);
+  $id('sec-dense-gen').classList.toggle('disabled', !isDense && !isRerank);
+
+  // 헤더 배지
+  $id('badge-rag').className   = 'hbadge ' + (isPlain  ? 'hbadge-off' : 'hbadge-on');
+  $id('badge-judge').className = 'hbadge ' + (isPlain || (cfg && cfg.judge?.judge_use === false) ? 'hbadge-off' : 'hbadge-on');
+
+  // 헤더 서브텍스트
+  if (cfg) {
+    const parts = [];
+    if (isHybrid) {
+      if (cfg.hybrid?.generator_model) parts.push(`Gen: ${cfg.hybrid.generator_model}`);
+      if (cfg.hybrid?.embed_model)     parts.push(`Ret: ${cfg.hybrid.embed_model}`);
+    } else if (isDense) {
+      if (cfg.dense?.generator_model)  parts.push(`Gen: ${cfg.dense.generator_model}`);
+      if (cfg.dense?.embed_model)      parts.push(`Ret: ${cfg.dense.embed_model}`);
+    } else if (isRerank) {
+      parts.push(`Gen: gpt-4.1-mini`);
+      parts.push(`Ret: BGE-M3 + CrossEncoder`);
+    } else {
+      if (cfg.hybrid?.generator_model) parts.push(`Gen: ${cfg.hybrid.generator_model}`);
+    }
+    const judgeOn = !isPlain && cfg.judge?.judge_use !== false;
+    if (judgeOn && cfg.judge?.judge_model) parts.push(`Judge: ${cfg.judge.judge_model}`);
+    $id('header-sub').textContent = parts.join('  ·  ') || pipelineType;
+  }
+}
+
+/* ── 파이프라인 select 변경 시 즉시 UI 반영 ── */
+$id('cfg-pipeline-type').addEventListener('change', function() {
+  applyPipelineUI(this.value, null);
+});
+
+/* ── 설정 불러오기 ── */
+async function loadCfg() {
+  try {
+    const r = await fetch(CFG.configUrl);
+    const c = await r.json();
+    if (c.error) return;
+
+    const v   = (id, val) => { const e=$id(id); if(e && val!=null) e.value=val; };
+    const chk = (id, val) => { const e=$id(id); if(e) e.checked=!!val; };
+    const sel = (id, val) => { const e=$id(id); if(e && val) e.value=val; };
+
+    sel('cfg-pipeline-type', c.pipeline_type);
+    v('cfg-es-host', c.es_host);
+
+    chk('cfg-use-judge', c.judge?.judge_use);
+    v('cfg-judge-url',   c.judge?.judge_url);
+    v('cfg-judge-model', c.judge?.judge_model);
+
+    const h = c.hybrid || {};
+    v('cfg-hybrid-embed-url',     h.embed_url);
+    v('cfg-hybrid-embed-model',   h.embed_model);
+    v('cfg-hybrid-embed-dims',    h.embed_dims);
+    v('cfg-hybrid-es-index',      h.es_index);
+    v('cfg-hybrid-top-k',         h.top_k);
+    v('cfg-hybrid-bm25-weight',   h.bm25_weight);
+    v('cfg-hybrid-vector-weight', h.vector_weight);
+    v('cfg-hybrid-gen-url',       h.generator_url);
+    v('cfg-hybrid-gen-model',     h.generator_model);
+
+    const d = c.dense || {};
+    v('cfg-dense-embed-url',   d.embed_url);
+    v('cfg-dense-embed-model', d.embed_model);
+    v('cfg-dense-embed-dims',  d.embed_dims);
+    sel('cfg-dense-embed-device', d.embed_device);
+    v('cfg-dense-es-index',    d.es_index);
+    v('cfg-dense-top-k',       d.top_k);
+    v('cfg-dense-gen-url',     d.generator_url);
+    v('cfg-dense-gen-model',   d.generator_model);
+
+    // 파이프라인 타입에 맞게 UI 상태 일괄 적용
+    applyPipelineUI(c.pipeline_type || 'hybrid_rag', c);
+
+  } catch(e) { console.warn('설정 로드 실패', e); }
+}
+
+/* ── 설정 적용 ── */
+$id('btn-apply').addEventListener('click', async () => {
+  const g = id => $id(id)?.value.trim();
+  const n = id => parseFloat(g(id)) || undefined;
+  const i = id => parseInt(g(id))   || undefined;
+
+  const p = {
+    pipeline_type:            g('cfg-pipeline-type'),
+    es_host:                  g('cfg-es-host') || undefined,
+    judge_use:                $id('cfg-use-judge').checked,
+    judge_url:                g('cfg-judge-url')     || undefined,
+    judge_model:              g('cfg-judge-model')   || undefined,
+    judge_api_key:            g('cfg-judge-api-key') || undefined,
+    hybrid_embed_url:         g('cfg-hybrid-embed-url')         || undefined,
+    hybrid_embed_model:       g('cfg-hybrid-embed-model')       || undefined,
+    hybrid_embed_dims:        i('cfg-hybrid-embed-dims'),
+    hybrid_embed_api_key:     g('cfg-hybrid-embed-api-key')     || undefined,
+    hybrid_es_index:          g('cfg-hybrid-es-index')          || undefined,
+    hybrid_top_k:             i('cfg-hybrid-top-k'),
+    hybrid_bm25_weight:       n('cfg-hybrid-bm25-weight'),
+    hybrid_vector_weight:     n('cfg-hybrid-vector-weight'),
+    hybrid_generator_url:     g('cfg-hybrid-gen-url')           || undefined,
+    hybrid_generator_model:   g('cfg-hybrid-gen-model')         || undefined,
+    hybrid_generator_api_key: g('cfg-hybrid-gen-api-key')       || undefined,
+    dense_embed_url:          g('cfg-dense-embed-url')          || undefined,
+    dense_embed_model:        g('cfg-dense-embed-model')        || undefined,
+    dense_embed_dims:         i('cfg-dense-embed-dims'),
+    dense_embed_api_key:      g('cfg-dense-embed-api-key')      || undefined,
+    dense_embed_device:       g('cfg-dense-embed-device')       || undefined,
+    dense_es_index:           g('cfg-dense-es-index')           || undefined,
+    dense_top_k:              i('cfg-dense-top-k'),
+    dense_generator_url:      g('cfg-dense-gen-url')            || undefined,
+    dense_generator_model:    g('cfg-dense-gen-model')          || undefined,
+    dense_generator_api_key:  g('cfg-dense-gen-api-key')        || undefined,
+  };
+  Object.keys(p).forEach(k => p[k] === undefined && delete p[k]);
+
+  try {
+    const r   = await fetch(CFG.configUrl, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(p)
+    });
+    const res = await r.json();
+    if (res.status === 'ok') {
+      const ok = $id('apply-ok');
+      ok.style.display = 'block';
+      setTimeout(() => ok.style.display = 'none', 2400);
+      loadCfg(); // 적용 후 최신값 다시 불러와 UI 갱신
+    }
+  } catch(e) { console.error('설정 적용 실패', e); }
+});
+
+/* ── 메시지 렌더링 ── */
+let lastRole    = null;
+let lastDateStr = dStr(new Date());
+const msgs = $id('messages');
+
+function scoreCol(v) {
+  return v >= 0.7 ? 'var(--green)' : v >= 0.4 ? 'var(--amber)' : 'var(--red)';
+}
+
+function buildJudge(j) {
+  const d = document.createElement('div');
+  d.className = 'judge-card';
+  d.innerHTML = `
+    <div class="judge-top">
+      <span class="judge-lbl">신뢰도 평가</span>
+      <span class="judge-total" style="color:${scoreCol(j.score)}">${Math.round(j.score*100)}%</span>
+    </div>
+    <div class="jm"><span class="jm-name">충실도</span>
+      <div class="jm-track"><div class="jm-fill" style="width:${j.faithfulness*100}%;background:${scoreCol(j.faithfulness)}"></div></div>
+      <span class="jm-pct">${Math.round(j.faithfulness*100)}%</span></div>
+    <div class="jm"><span class="jm-name">답변 관련성</span>
+      <div class="jm-track"><div class="jm-fill" style="width:${j.answer_relevancy*100}%;background:${scoreCol(j.answer_relevancy)}"></div></div>
+      <span class="jm-pct">${Math.round(j.answer_relevancy*100)}%</span></div>
+    <div class="jm"><span class="jm-name">컨텍스트</span>
+      <div class="jm-track"><div class="jm-fill" style="width:${j.context_precision*100}%;background:${scoreCol(j.context_precision)}"></div></div>
+      <span class="jm-pct">${Math.round(j.context_precision*100)}%</span></div>
+    ${j.reason ? `<div class="judge-note">${j.reason}</div>` : ''}`;
+  return d;
+}
+
+function buildSources(sources) {
+  const d = document.createElement('div');
+  d.className = 'src-card';
+  d.innerHTML = `<div class="src-head">참고 문서 ${sources.length}건</div>`;
+  sources.forEach(s => {
+    const item = document.createElement('div');
+    item.className = 'src-item';
+    item.innerHTML = `
+      <div class="src-meta">
+        <span class="src-file">${s.source}</span>
+        ${s.section ? `<span class="src-tag">${s.section}</span>` : ''}
+        <span class="src-score">${s.score}</span>
+      </div>
+      <div class="src-preview">${s.text_preview}</div>`;
+    item.addEventListener('click', () => item.classList.toggle('open'));
+    d.appendChild(item);
+  });
+  return d;
+}
+
+function appendMsg(role, content, judge, sources) {
+  const today = dStr(new Date());
+  if (today !== lastDateStr) {
+    const div = document.createElement('div');
+    div.className = 'date-div';
+    div.innerHTML = `<span>${today}</span>`;
+    msgs.appendChild(div);
+    lastDateStr = today; lastRole = null;
+  }
+
+  const hideAv = lastRole === role && role === 'ai';
+  lastRole = role;
+
+  const row = document.createElement('div');
+  row.className = `msg-row ${role}${hideAv ? ' hide-av' : ''}`;
+
+  if (role === 'ai') {
+    const av = document.createElement('div');
+    av.className = 'msg-av';
+    if (CFG.botImg) av.innerHTML = `<img src="${CFG.botImg}" alt="">`;
+    else av.textContent = CFG.botEmoji;
+    row.appendChild(av);
+  }
+
+  const col = document.createElement('div');
+  col.className = 'msg-col';
+
+  const bub = document.createElement('div');
+  bub.className = 'bubble';
+  bub.textContent = content;
+  col.appendChild(bub);
+
+  const t = document.createElement('div');
+  t.className = 'msg-time';
+  t.textContent = fmt(Date.now());
+  col.appendChild(t);
+
+  if (judge && judge.score !== undefined) col.appendChild(buildJudge(judge));
+  if (sources && sources.length > 0)      col.appendChild(buildSources(sources));
+
+  row.appendChild(col);
+  msgs.appendChild(row);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+/* ── 전송 ── */
+const inp     = $id('user-input');
+const sendBtn = $id('send-btn');
+const typing  = $id('typing');
+
+async function send() {
+  const text = inp.value.trim();
+  if (!text) return;
+  appendMsg('me', text);
+  inp.value = ''; inp.style.height = 'auto';
+  sendBtn.disabled = true; lastRole = null;
+  typing.style.display = 'flex';
+  msgs.scrollTop = msgs.scrollHeight;
+
+  try {
+    const r    = await fetch(CFG.apiUrl, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ query: text })
+    });
+    const data = await r.json();
+    typing.style.display = 'none';
+    if (data.error && !data.answer) appendMsg('ai', `오류: ${data.error}`);
+    else appendMsg('ai', data.answer, data.judge, data.sources);
+  } catch(e) {
+    typing.style.display = 'none';
+    appendMsg('ai', 'FastAPI 서버에 연결할 수 없습니다.');
+  }
+  sendBtn.disabled = false;
+}
+
+sendBtn.addEventListener('click', send);
+inp.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+inp.addEventListener('input', () => {
+  inp.style.height = 'auto';
+  inp.style.height = Math.min(inp.scrollHeight, 110) + 'px';
+});
+
+/* ── 초기 로드 ── */
+loadCfg().catch(() => {});
+</script>
+</body>
+</html>

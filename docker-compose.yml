@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  elasticsearch:
+    image: elasticsearch:8.13.0
+    container_name: es_rag
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - ES_JAVA_OPTS=-Xms4g -Xmx4g
+    ports:
+      - "127.0.0.1:9200:9200"
+    volumes:
+      - es_data:/usr/share/elasticsearch/data
+      - ./elasticsearch/plugins:/usr/share/elasticsearch/plugins
+      - ./elasticsearch/config/elasticsearch.yml:/usr/share/elasticsearch/config/elasticsearch.yml:ro
+      - ./elasticsearch/config/userdict_ko.txt:/usr/share/elasticsearch/config/userdict_ko.txt:ro
+    networks:
+      - rag_net
+    restart: unless-stopped
+
+  kibana:
+    image: kibana:8.13.0
+    container_name: kibana_rag
+    ports:
+      - "127.0.0.1:5601:5601"
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+    depends_on:
+      - elasticsearch
+    networks:
+      - rag_net
+    restart: unless-stopped
+
+volumes:
+  es_data:
+    driver: local
+
+networks:
+  rag_net:
+    driver: bridge

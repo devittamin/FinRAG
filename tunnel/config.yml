@@ -1,0 +1,17 @@
+# tunnel/config.yml
+tunnel: rag-testbed
+
+# credentials-file: C:\Users\{유저명}\.cloudflared\{터널UUID}.json
+credentials-file: C:\Users\come1\.cloudflared\{터널UUID}.json
+
+ingress:
+  # Flask UI - 외부 시연용
+  - hostname: rag-ui.yourdomain.com
+    service: http://localhost:5000
+
+  # FastAPI - API 접근용 (API Key로 보호)
+  - hostname: rag-api.yourdomain.com
+    service: http://localhost:8000
+
+  # 나머지 모든 요청 거부
+  - service: http_status:404
